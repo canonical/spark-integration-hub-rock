@@ -30,6 +30,12 @@ rules:
   - apiGroups: ["security.istio.io"]
     resources: ["authorizationpolicies"]
     verbs: ["get", "list", "create", "delete", "patch"]
+  - apiGroups: [""]
+    resources: ["pods", "services"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["httproutes"]
+    verbs: ["get", "list", "watch", "create", "delete", "patch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -77,6 +83,35 @@ metadata:
 binaryData:
   truststore.jks: ZHVtbXktdHJ1c3RzdG9yZQ==  # "dummy-truststore"
 ---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hub-spark-ui-config
+  namespace: test-integration-hub
+data:
+  spark-ui.json: |
+    {
+      "owner": "test-integration-hub",
+      "external_url": "https://localhost/spark-ui",
+      "gateway": {"namespace": "test-integration-hub", "gateway_name": "test-gateway"}
+    }
+---
+# Start the UI services for integration tests without changing the image defaults.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hub-test-pebble-layer
+  namespace: test-integration-hub
+data:
+  999-integration-tests.yaml: |
+    services:
+      spark-ui-index-server:
+        override: merge
+        startup: enabled
+      spark-ui-route-controller:
+        override: merge
+        startup: enabled
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -114,6 +149,12 @@ spec:
             - name: truststore
               mountPath: /etc/hub/conf/truststore.jks
               subPath: truststore.jks
+            - name: spark-ui-config
+              mountPath: /etc/hub/conf/spark-ui.json
+              subPath: spark-ui.json
+            - name: test-pebble-layer
+              mountPath: /var/lib/pebble/default/layers/999-integration-tests.yaml
+              subPath: 999-integration-tests.yaml
       volumes:
         - name: allowlist
           configMap:
@@ -124,3 +165,9 @@ spec:
         - name: truststore
           configMap:
             name: hub-truststore
+        - name: spark-ui-config
+          configMap:
+            name: hub-spark-ui-config
+        - name: test-pebble-layer
+          configMap:
+            name: hub-test-pebble-layer

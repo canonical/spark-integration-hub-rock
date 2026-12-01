@@ -9,6 +9,7 @@ from typing import Callable, TypeVar
 
 from lightkube import ApiError, Client
 from lightkube.core.resource import NamespacedResource
+from lightkube.resources.core_v1 import Pod
 
 from app.constants import (
     CLIENT_APP_NAMESPACE_LABEL,
@@ -163,7 +164,7 @@ def delete_service_account(username: str, namespace: str = HUB_NAMESPACE) -> Non
 def wait_until(
     predicate: Callable[[], T],
     *,
-    timeout: int = 120,
+    timeout: int = 30,
     interval: int = 3,
     description: str = "condition",
 ) -> T:
@@ -174,3 +175,54 @@ def wait_until(
             return result
         time.sleep(interval)
     raise TimeoutError(f"Timed out after {timeout}s waiting for {description}")
+
+
+def run_long_spark_job(client: Client, namespace: str, service_account: str) -> Pod:
+    """Submit a long-running Spark job and return its running driver pod immediately."""
+    logger.info("Submitting long-running Spark job for %s in %s", service_account, namespace)
+    run_command(
+        [
+            "spark-client.spark-submit",
+            "--username",
+            service_account,
+            "--namespace",
+            namespace,
+            "--deploy-mode",
+            "cluster",
+            "--conf",
+            "spark.kubernetes.submission.waitAppCompletion=false",
+            "--conf",
+            f"spark.kubernetes.driver.label.integration-hub-test={service_account}",
+            "--conf",
+            "spark.executor.instances=1",
+            "--conf",
+            "spark.kubernetes.executor.request.cores=0.1",
+            "local:///opt/spark/examples/src/main/python/pi.py",
+            "10000",
+        ]
+    )
+
+    def driver_pod_running() -> Pod | None:
+        pods = list(
+            client.list(
+                Pod,
+                namespace=namespace,
+                labels={"spark-role": "driver", "integration-hub-test": service_account},
+            )
+        )
+        if not pods:
+            return None
+        if len(pods) != 1:
+            raise RuntimeError(
+                f"Expected one Spark driver for {service_account}, found {len(pods)}"
+            )
+        pod = pods[0]
+        if pod.status and pod.status.phase in ("Failed", "Succeeded"):
+            raise RuntimeError(f"Spark driver {pod.metadata.name} ended in {pod.status.phase}")
+        return pod if pod.status and pod.status.phase == "Running" else None
+
+    return wait_until(
+        driver_pod_running,
+        timeout=300,
+        description=f"Spark driver pod for {service_account} to reach Running state",
+    )

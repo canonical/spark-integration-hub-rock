@@ -21,6 +21,24 @@ environment:
   JAVA_HOME: /usr/lib/jvm/java-17-openjdk-${CRAFT_ARCH_BUILD_FOR}
 
 services:
+  spark-ui-index-server:
+    command: "/bin/bash opt/hub/bin/spark_ui_server.sh"
+    summary: "The Spark Jobs UI index server to view active Spark Applications and HTTP routes to access them."
+    override: replace
+    startup: disabled
+    on-failure: restart
+    environment:
+      SPARK_UI_CONFIG: /etc/hub/conf/spark-ui.json
+  spark-ui-route-controller:
+    command: "/bin/bash opt/hub/bin/route_controller.sh"
+    summary: "The HTTP routes controller that creates HTTPRoute resources for the Spark Jobs UI."
+    override: replace
+    startup: disabled
+    on-failure: restart
+    on-success: ignore
+    environment:
+      SPARK_UI_CONFIG: /etc/hub/conf/spark-ui.json
+      SA_ALLOWLIST: /etc/hub/conf/allowlist
   integration-hub:
     command: "/bin/bash opt/hub/bin/monitor_sa.sh"
     summary: "This is the service to startup the process that monitor Spark8t's service accounts."
@@ -57,9 +75,13 @@ parts:
     source: files
     organize:
       bin/monitor_sa.sh: opt/hub/bin/monitor_sa.sh
+      bin/route_controller.sh: opt/hub/bin/route_controller.sh
+      bin/spark_ui_server.sh: opt/hub/bin/spark_ui_server.sh
       spark/conf/spark-defaults.conf: etc/hub/conf/spark-defaults.conf
     stage:
       - opt/hub/bin/monitor_sa.sh
+      - opt/hub/bin/route_controller.sh
+      - opt/hub/bin/spark_ui_server.sh
       - etc/hub/conf/spark-defaults.conf
 
   hub-app:
