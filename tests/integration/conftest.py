@@ -6,7 +6,8 @@ from platform import machine
 from typing import Generator
 
 import pytest
-from lightkube import Client
+from lightkube import ApiError, Client
+from lightkube.resources.core_v1 import Pod
 from utils import (
     CK8S_CTR_BIN,
     CK8S_CTR_COMMAND,

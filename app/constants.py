@@ -19,3 +19,12 @@ WORKLOAD_SERVICE_ACCOUNT_LABEL = "spark.canonical.com/workload-service-account"
 # belongs to, so a single relation's policies can be computed and cleaned up precisely.
 CLIENT_APP_NAMESPACE_LABEL = "spark.canonical.com/client-app-namespace"
 CLIENT_APP_SERVICE_ACCOUNT_LABEL = "spark.canonical.com/client-app-service-account"
+
+
+SPARK_APP_SELECTOR_LABEL = "spark-app-selector"
+SPARK_APP_NAME_LABEL = "spark-app-name"
+SPARK_APP_NAME_ANNOTATION = "spark.canonical.com/spark-app-name"
+
+UI_INTEGRATION_HUB_LABEL = "spark.canonical.com/ui-integration-hub"
+SPARK_UI_SERVER_BIND_HOST = "0.0.0.0"
+SPARK_UI_SERVER_BIND_PORT = 8080

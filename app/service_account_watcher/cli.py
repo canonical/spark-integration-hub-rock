@@ -2,7 +2,7 @@
 # Copyright 2026 Canonical Ltd.
 # See LICENSE file for licensing details.
 
-"""The command-line interface (CLI) module for the Integration Hub watcher process."""
+"""The command-line interface (CLI) module for the Integration Hub service account watcher process."""
 
 import argparse
 
@@ -12,7 +12,7 @@ from app.constants import TIMEOUT_DEFAULT_SECONDS
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse command-line arguments for the Integration Hub watcher process."""
+    """Parse command-line arguments for the Integration Hub service account watcher process."""
     parser = argparse.ArgumentParser(
         description=(
             "The command-line interface for the Integration Hub watcher process, "

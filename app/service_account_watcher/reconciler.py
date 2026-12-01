@@ -17,13 +17,15 @@ from app.constants import MANAGED_BY_LABEL, MANAGED_BY_SPARK8T
 from app.utils import (
     ServiceAccountNames,
     ServiceAccountPatterns,
+    is_allowed,
+)
+from app.service_account_watcher.utils import (
     create_secret_from_file,
     delete_integration_hub_auth_policies,
     delete_resource_if_exists,
     get_client_app_auth_policy,
     get_integration_hub_secret,
     get_workload_auth_policy,
-    is_allowed,
 )
 
 logger = logging.getLogger(__name__)

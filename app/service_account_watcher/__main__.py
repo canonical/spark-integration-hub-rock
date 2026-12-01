@@ -4,7 +4,7 @@
 
 """Module entrypoint for the Integration Hub watcher process."""
 
-from app.main import main
+from app.service_account_watcher.main import main
 
 if __name__ == "__main__":
     main()
