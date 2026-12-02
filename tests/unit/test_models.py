@@ -205,7 +205,7 @@ def run_main(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, config: str) -> Mo
     monkeypatch.setattr(
         module,
         "parse_args",
-        lambda: SimpleNamespace(config=str(config_path), allowlist="allowlist"),
+        lambda: SimpleNamespace(config=str(config_path), allowlist="allowlist", timeout=45),
     )
     controller = Mock()
     monkeypatch.setattr(module, "RouteController", lambda *_args: controller)
@@ -229,7 +229,7 @@ def test_controller_reconciles_each_driver_event(
         module.main()
 
     controller.client.watch.assert_called_once_with(
-        Pod, namespace="*", labels={"spark-role": "driver"}, server_timeout=30
+        Pod, namespace="*", labels={"spark-role": "driver"}, server_timeout=45
     )
     assert controller.reconcile.call_args_list == [call(added), call(modified)]
 
