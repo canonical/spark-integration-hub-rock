@@ -51,7 +51,7 @@ def render_index(config: UIConfig, routes: list[GenericNamespacedResource]) -> s
             continue
         namespace = route.metadata.namespace
         app_name = (route.metadata.annotations or {}).get(SPARK_APP_NAME_ANNOTATION) or "Unknown"
-        url = f"{config.external_url}/{namespace}/{app_id}/"
+        url = f"{config.external_url.rstrip('/')}/{namespace}/{app_id}/"
         rows.append(
             f'<tr><td>{escape(namespace)}</td><th scope="row">{escape(app_name)}</th>'
             f"<td><code>{escape(app_id)}</code></td>"
