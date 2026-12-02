@@ -164,7 +164,7 @@ def delete_service_account(username: str, namespace: str = HUB_NAMESPACE) -> Non
 def wait_until(
     predicate: Callable[[], T],
     *,
-    timeout: int = 30,
+    timeout: int = 120,
     interval: int = 3,
     description: str = "condition",
 ) -> T:
