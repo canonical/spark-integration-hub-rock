@@ -167,8 +167,7 @@ def main() -> None:
         controller.delete_hub_routes()
         return
     # The watch first replays existing drivers as ADDED events, so no separate startup pass is needed.
-    for op, pod in controller.client.watch(
-        Pod, namespace="*", labels={"spark-role": "driver"}, server_timeout=30
+        Pod, namespace="*", labels={"spark-role": "driver"}, server_timeout=args.timeout
     ):
         # A deleted driver's Service, and therefore its route, is garbage-collected.
         if op != "DELETED":
