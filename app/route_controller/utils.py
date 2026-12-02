@@ -15,12 +15,11 @@ from lightkube.resources.core_v1 import Pod, Service
 from app.constants import (
     MANAGED_BY_INTEGRATION_HUB,
     MANAGED_BY_LABEL,
-    UI_INTEGRATION_HUB_LABEL,
-    SPARK_APP_SELECTOR_LABEL,
-    SPARK_APP_NAME_LABEL,
     SPARK_APP_NAME_ANNOTATION,
+    SPARK_APP_NAME_LABEL,
+    SPARK_APP_SELECTOR_LABEL,
+    UI_INTEGRATION_HUB_LABEL,
 )
-
 from app.models import HTTPRoute, UIConfig
 
 logger = logging.getLogger(__name__)

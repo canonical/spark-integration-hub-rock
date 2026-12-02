@@ -13,14 +13,14 @@ from lightkube.core.client import Client
 from lightkube.resources.core_v1 import ServiceAccount
 from spark8t.utils import K8sSecretKeySerializer
 
-from app.service_account_watcher.cli import parse_args
 from app.constants import MANAGED_BY_LABEL, MANAGED_BY_SPARK8T
+from app.service_account_watcher.cli import parse_args
 from app.service_account_watcher.reconciler import reconcile
+from app.service_account_watcher.utils import read_configuration_file
 from app.utils import (
     build_patterns,
     get_allowlist,
 )
-from app.service_account_watcher.utils import read_configuration_file
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(

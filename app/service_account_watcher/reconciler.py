@@ -14,11 +14,6 @@ from lightkube.resources.core_v1 import Secret, ServiceAccount
 from spark8t.literals import HUB_LABEL
 
 from app.constants import MANAGED_BY_LABEL, MANAGED_BY_SPARK8T
-from app.utils import (
-    ServiceAccountNames,
-    ServiceAccountPatterns,
-    is_allowed,
-)
 from app.service_account_watcher.utils import (
     create_secret_from_file,
     delete_integration_hub_auth_policies,
@@ -26,6 +21,11 @@ from app.service_account_watcher.utils import (
     get_client_app_auth_policy,
     get_integration_hub_secret,
     get_workload_auth_policy,
+)
+from app.utils import (
+    ServiceAccountNames,
+    ServiceAccountPatterns,
+    is_allowed,
 )
 
 logger = logging.getLogger(__name__)

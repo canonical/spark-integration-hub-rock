@@ -4,6 +4,7 @@
 """Unit tests for app.utils module (file I/O and utilities)."""
 
 from pathlib import Path
+
 from app.utils import get_allowlist
 
 

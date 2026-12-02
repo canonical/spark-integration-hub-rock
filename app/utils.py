@@ -11,7 +11,6 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
-
 logger = logging.getLogger(__name__)
 logging.basicConfig(
     stream=sys.stdout,

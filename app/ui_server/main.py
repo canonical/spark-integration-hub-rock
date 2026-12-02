@@ -9,6 +9,7 @@ from html import escape
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from string import Template
+from typing import cast
 from urllib.parse import urlsplit
 
 from httpx2 import HTTPError
@@ -17,15 +18,14 @@ from lightkube.core.exceptions import ConfigError
 from lightkube.generic_resource import GenericNamespacedResource
 
 from app.constants import (
-    SPARK_APP_SELECTOR_LABEL,
     SPARK_APP_NAME_ANNOTATION,
-    UI_INTEGRATION_HUB_LABEL,
+    SPARK_APP_SELECTOR_LABEL,
     SPARK_UI_SERVER_BIND_HOST,
     SPARK_UI_SERVER_BIND_PORT,
+    UI_INTEGRATION_HUB_LABEL,
 )
 from app.models import HTTPRoute, UIConfig
 from app.ui_server.cli import parse_args
-
 
 logger = logging.getLogger(__name__)
 INDEX_TEMPLATE = Template((Path(__file__).parent / "index.html").read_text(encoding="utf-8"))
@@ -51,7 +51,8 @@ def render_index(config: UIConfig, routes: list[GenericNamespacedResource]) -> s
             continue
         namespace = route.metadata.namespace
         app_name = (route.metadata.annotations or {}).get(SPARK_APP_NAME_ANNOTATION) or "Unknown"
-        url = f"{config.external_url.rstrip('/')}/{namespace}/{app_id}/"
+        external_url = cast(str, config.external_url).rstrip("/")
+        url = f"{external_url}/{namespace}/{app_id}/"
         rows.append(
             f'<tr><td>{escape(namespace)}</td><th scope="row">{escape(app_name)}</th>'
             f"<td><code>{escape(app_id)}</code></td>"

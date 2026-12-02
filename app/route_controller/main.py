@@ -16,18 +16,18 @@ from lightkube.resources.core_v1 import Pod, Service, ServiceAccount
 from app.constants import (
     MANAGED_BY_LABEL,
     MANAGED_BY_SPARK8T,
-    UI_INTEGRATION_HUB_LABEL,
     SPARK_APP_SELECTOR_LABEL,
+    UI_INTEGRATION_HUB_LABEL,
 )
+from app.models import HTTPRoute, UIConfig
+from app.route_controller.cli import parse_args
+from app.route_controller.utils import get_http_route
 from app.utils import (
     ServiceAccountNames,
     build_patterns,
     get_allowlist,
     is_allowed,
 )
-from app.models import HTTPRoute, UIConfig
-from app.route_controller.cli import parse_args
-from app.route_controller.utils import get_http_route
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -167,6 +167,7 @@ def main() -> None:
         controller.delete_hub_routes()
         return
     # The watch first replays existing drivers as ADDED events, so no separate startup pass is needed.
+    for op, pod in controller.client.watch(
         Pod, namespace="*", labels={"spark-role": "driver"}, server_timeout=args.timeout
     ):
         # A deleted driver's Service, and therefore its route, is garbage-collected.
