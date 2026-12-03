@@ -6,5 +6,5 @@ __pycache__/
 
 *.rock
 *.tar
-.venv/
+.venv
 .tox/

@@ -37,7 +37,7 @@ def route(namespace: str, app_id: str, app_name: str) -> GenericNamespacedResour
 @pytest.fixture
 def k8s(monkeypatch: pytest.MonkeyPatch) -> Mock:
     client = Mock()
-    client.list.return_value = [route("work", "spark-123", "<pi>")]
+    client.list.return_value = [route("work", "spark-123", '<pi> "x"')]
     monkeypatch.setattr(ui_server, "Client", lambda: client)
     return client
 
@@ -50,7 +50,20 @@ def test_index_lists_routes(k8s: Mock, path: str) -> None:
     assert res.headers["Cache-Control"] == "no-store"
     assert res.headers["X-Content-Type-Options"] == "nosniff"
     assert 'href="https://example.com/spark-ui/work/spark-123/"' in res.text
-    assert "&lt;pi&gt;" in res.text
+    assert 'href="/spark-ui/static/index.css"' in res.text
+    assert "1 active application routes" in res.text
+    assert '<th scope="row">&lt;pi&gt; &quot;x&quot;</th>' in res.text
+    assert 'aria-label="Open UI for &lt;pi&gt; &quot;x&quot; (opens in a new tab)"' in res.text
+    assert "ui-empty" not in res.text
+
+
+def test_index_without_routes_shows_empty_state(k8s: Mock) -> None:
+    k8s.list.return_value = []
+
+    res = TestApp(ui_server.create_app(CONFIG)).get("/")
+
+    assert "No running applications" in res.text
+    assert "<table" not in res.text
 
 
 def test_index_fails_explicitly_on_api_error(k8s: Mock) -> None:
@@ -67,6 +80,7 @@ def test_unconfigured_ui_does_not_query_kubernetes(k8s: Mock) -> None:
     res = TestApp(ui_server.create_app(config)).get("/")
 
     assert "UI exposure is not configured" in res.text
+    assert "<table" not in res.text
     k8s.list.assert_not_called()
 
 

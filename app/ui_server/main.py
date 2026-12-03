@@ -4,12 +4,18 @@
 """Spark Applications UI index page server."""
 
 import logging
-from html import escape
+from dataclasses import dataclass
 from pathlib import Path
-from string import Template
-from typing import cast
 
-from bottle import Bottle, HTTPResponse, abort, request, response, static_file
+from bottle import (
+    Bottle,
+    HTTPResponse,
+    SimpleTemplate,
+    abort,
+    request,
+    response,
+    static_file,
+)
 from httpx2 import HTTPError
 from lightkube import ApiError, Client
 from lightkube.core.exceptions import ConfigError
@@ -27,53 +33,59 @@ from app.models import HTTPRoute, UIConfig
 from app.ui_server.cli import parse_args
 
 logger = logging.getLogger(__name__)
-INDEX_TEMPLATE = Template((Path(__file__).parent / "index.html").read_text(encoding="utf-8"))
+INDEX_TEMPLATE = SimpleTemplate(
+    source=(Path(__file__).parent / "index.html").read_text(encoding="utf-8")
+)
 STATIC_DIR = Path(__file__).parent / "static"
 STATIC_FILES = {path.name for path in STATIC_DIR.iterdir() if path.suffix in (".css", ".woff2")}
 
 
+@dataclass(frozen=True)
+class AppLink:
+    """A running Spark application's entry on the index page."""
+
+    namespace: str
+    name: str
+    id: str
+    url: str
+
+
 def render_index(config: UIConfig, routes: list[GenericNamespacedResource]) -> str:
     """Render this hub's routes without claiming driver HTTP readiness."""
-    rows = []
-    for route in sorted(
-        routes,
-        key=lambda item: (
-            (item.metadata.namespace or "") if item.metadata else "",
-            (item.metadata.name or "") if item.metadata else "",
-        ),
-    ):
+    external_url = (config.external_url or "").rstrip("/")
+    apps = []
+    for route in routes:
         assert route.metadata and route.metadata.namespace and route.metadata.labels
         app_id = route.metadata.labels.get(SPARK_APP_SELECTOR_LABEL)
         if not app_id or route.metadata.deletionTimestamp:
             continue
         namespace = route.metadata.namespace
-        app_name = (route.metadata.annotations or {}).get(SPARK_APP_NAME_ANNOTATION) or "Unknown"
-        external_url = cast(str, config.external_url).rstrip("/")
-        url = f"{external_url}/{namespace}/{app_id}/"
-        rows.append(
-            f'<tr><td>{escape(namespace)}</td><th scope="row">{escape(app_name)}</th>'
-            f"<td><code>{escape(app_id)}</code></td>"
-            f'<td class="ui-actions"><a class="p-button" href="{escape(url, quote=True)}" '
-            'target="_blank" rel="noopener noreferrer" '
-            f'aria-label="Open UI for {escape(app_name, quote=True)} (opens in a new tab)">'
-            'Open UI <i class="p-icon--external-link">Opens in a new tab</i></a></td></tr>'
+        apps.append(
+            AppLink(
+                namespace=namespace,
+                name=(route.metadata.annotations or {}).get(SPARK_APP_NAME_ANNOTATION)
+                or "Unknown",
+                id=app_id,
+                url=f"{external_url}/{namespace}/{app_id}/",
+            )
         )
-    message = "No running applications" if not rows else ""
-    detail = (
-        "Submit a Spark application using a monitored service account, then refresh this page."
-    )
+    apps.sort(key=lambda app: (app.namespace, app.id))
+
     if not config.external_url or not config.gateway:
         message = "UI exposure is not configured"
         detail = "Connect ingress and gateway-metadata to enable application UI access."
-    return INDEX_TEMPLATE.substitute(
-        asset_base=escape(f"{config.prefix}/static", quote=True),
-        refresh_url=escape(f"{config.prefix}/", quote=True),
-        route_count=len(rows),
-        route_rows="".join(rows),
-        empty_state_hidden="" if message else "hidden",
-        table_hidden="" if rows else "hidden",
-        message=escape(message),
-        detail=escape(detail),
+    else:
+        message = "" if apps else "No running applications"
+        detail = (
+            "Submit a Spark application using a monitored service account, then refresh this page."
+        )
+    # SimpleTemplate HTML-escapes every {{ }} expression, including quotes.
+    return INDEX_TEMPLATE.render(
+        asset_base=f"{config.prefix}/static",
+        refresh_url=f"{config.prefix}/",
+        apps=apps,
+        message=message,
+        detail=detail,
     )
 
 
