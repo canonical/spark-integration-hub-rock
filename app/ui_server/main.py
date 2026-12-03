@@ -4,18 +4,17 @@
 """Spark Applications UI index page server."""
 
 import logging
-import mimetypes
 from html import escape
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from string import Template
 from typing import cast
-from urllib.parse import urlsplit
 
+from bottle import Bottle, HTTPResponse, abort, request, response, static_file
 from httpx2 import HTTPError
 from lightkube import ApiError, Client
 from lightkube.core.exceptions import ConfigError
 from lightkube.generic_resource import GenericNamespacedResource
+from waitress import serve
 
 from app.constants import (
     SPARK_APP_NAME_ANNOTATION,
@@ -30,9 +29,7 @@ from app.ui_server.cli import parse_args
 logger = logging.getLogger(__name__)
 INDEX_TEMPLATE = Template((Path(__file__).parent / "index.html").read_text(encoding="utf-8"))
 STATIC_DIR = Path(__file__).parent / "static"
-STATIC_FILES = {
-    path.name: path for path in STATIC_DIR.iterdir() if path.suffix in (".css", ".woff2")
-}
+STATIC_FILES = {path.name for path in STATIC_DIR.iterdir() if path.suffix in (".css", ".woff2")}
 
 
 def render_index(config: UIConfig, routes: list[GenericNamespacedResource]) -> str:
@@ -80,89 +77,77 @@ def render_index(config: UIConfig, routes: list[GenericNamespacedResource]) -> s
     )
 
 
-def _respond(handler: BaseHTTPRequestHandler, body: bytes, content_type: str) -> None:
-    """Send index HTML or a locally bundled asset."""
-    handler.send_response(200)
-    handler.send_header("Content-Type", content_type)
-    handler.send_header("Content-Length", str(len(body)))
-    handler.send_header("Cache-Control", "no-store")
-    handler.send_header("X-Content-Type-Options", "nosniff")
-    handler.end_headers()
-    handler.wfile.write(body)
-
-
-def _serve_asset(handler: BaseHTTPRequestHandler, name: str) -> None:
-    """Serve only packaged assets; never resolve a request as a file path."""
-    asset = STATIC_FILES.get(name)
-    if asset is None:
-        handler.send_error(404, "Asset not found")
+def _authorize(config: UIConfig) -> None:
+    """Reject requests from identities not allowed to view Spark UIs."""
+    if config.authorized_users is None:
         return
-    try:
-        body = asset.read_bytes()
-    except OSError:
-        logger.exception("Unable to read index asset: %s", asset.name)
-        handler.send_error(503, "Unable to retrieve index asset")
-        return
-    _respond(handler, body, mimetypes.guess_type(asset.name)[0] or "application/octet-stream")
+    identity = request.get_header("X-Auth-Request-Email")
+    allowed = config.authorized_users.split(",")
+    if not identity or ("*" not in allowed and identity not in allowed):
+        logger.warning("Denied Spark UI index request: identity missing or unauthorized")
+        abort(403, "User is not authorized to view Spark UIs")
 
 
-def make_handler(config: UIConfig) -> type[BaseHTTPRequestHandler]:
-    """Build a handler with read-only Kubernetes access and no shared watcher state."""
+def create_app(config: UIConfig) -> Bottle:
+    """Build the WSGI app serving the index page and its bundled assets."""
+    app = Bottle()
+    app.add_hook("before_request", lambda: _authorize(config))
 
-    class IndexHandler(BaseHTTPRequestHandler):
-        """Serve the index through the ordinary ingress relation."""
+    @app.hook("after_request")
+    def finalize() -> None:
+        """Set security headers and send request logs to Pebble."""
+        response.set_header("Cache-Control", "no-store")
+        response.set_header("X-Content-Type-Options", "nosniff")
+        logger.info("%s %s %s", request.method, request.path, response.status)
 
-        def do_GET(self) -> None:
-            """Fetch the hub's route list on demand, failing explicitly on API errors."""
-            if config.authorized_users is not None:
-                identity = self.headers.get("X-Auth-Request-Email")
-                allowed = config.authorized_users.split(",")
-                if not identity or ("*" not in allowed and identity not in allowed):
-                    logger.warning(
-                        "Denied Spark UI index request: identity missing or unauthorized"
+    @app.get(["/static/<name>", f"{config.prefix}/static/<name>"])
+    def asset(name: str) -> HTTPResponse:
+        """Serve only packaged assets; never resolve a request as an arbitrary file path."""
+        if name not in STATIC_FILES:
+            abort(404, "Asset not found")
+        return static_file(name, root=str(STATIC_DIR))
+
+    @app.get(sorted({"/", config.prefix or "/", f"{config.prefix}/"}))
+    def index() -> str:
+        """Fetch the hub's route list on demand, failing explicitly on API errors."""
+        routes = []
+        if config.external_url and config.gateway:
+            try:
+                routes = list(
+                    Client().list(
+                        HTTPRoute,
+                        namespace="*",
+                        labels={UI_INTEGRATION_HUB_LABEL: config.owner},
                     )
-                    self.send_error(403, "User is not authorized to view Spark UIs")
-                    return
-            path = urlsplit(self.path).path
-            for prefix in ("/static/", f"{config.prefix}/static/"):
-                if path.startswith(prefix):
-                    _serve_asset(self, path.removeprefix(prefix))
-                    return
-            if path not in ("/", config.prefix, config.prefix + "/"):
-                self.send_error(404, "Application route unavailable; it may have finished.")
-                return
-            routes = []
-            if config.external_url and config.gateway:
-                try:
-                    routes = list(
-                        Client().list(
-                            HTTPRoute,
-                            namespace="*",
-                            labels={UI_INTEGRATION_HUB_LABEL: config.owner},
-                        )
-                    )
-                except (HTTPError, ConfigError, ApiError):
-                    logger.exception("Failed to list Spark UI routes")
-                    self.send_error(503, "Unable to retrieve application routes")
-                    return
-            body = render_index(config, routes).encode()
-            _respond(self, body, "text/html; charset=utf-8")
+                )
+            except (HTTPError, ConfigError, ApiError):
+                logger.exception("Failed to list Spark UI routes")
+                abort(503, "Unable to retrieve application routes")
+        response.content_type = "text/html; charset=utf-8"
+        return render_index(config, routes)
 
-        def log_message(self, fmt: str, *args: object) -> None:
-            """Send HTTP request logs to Pebble."""
-            logger.info(fmt, *args)
+    @app.get("/<path:path>")
+    def not_found(path: str) -> None:
+        """Explain why a Spark application link may no longer resolve."""
+        abort(404, "Application route unavailable; it may have finished.")
 
-    return IndexHandler
+    return app
 
 
 def main() -> None:
-    """Serve HTTP synchronously in this process; routing runs in another service."""
+    """Serve the index page with a production WSGI server; routing runs in another service."""
+    logging.basicConfig(level=logging.INFO)
     args = parse_args()
     config = UIConfig.from_file(Path(args.config))
-    with HTTPServer(
-        (SPARK_UI_SERVER_BIND_HOST, SPARK_UI_SERVER_BIND_PORT), make_handler(config)
-    ) as server:
-        server.serve_forever()
+    serve(
+        create_app(config),
+        host=SPARK_UI_SERVER_BIND_HOST,
+        port=SPARK_UI_SERVER_BIND_PORT,
+        channel_timeout=30,
+        # The app only serves GET requests, so refuse any meaningful request body.
+        max_request_body_size=1024,
+        ident="",
+    )
 
 
 if __name__ == "__main__":

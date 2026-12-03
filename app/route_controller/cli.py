@@ -18,14 +18,6 @@ def parse_args() -> argparse.Namespace:
         )
     )
     parser.add_argument(
-        "-a",
-        "--app-name",
-        help="The name of the application",
-        required=True,
-        type=str,
-        default="",
-    )
-    parser.add_argument(
         "-c",
         "--config",
         help="The UI configuration path.",
