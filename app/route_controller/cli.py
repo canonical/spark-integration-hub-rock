@@ -17,16 +17,17 @@ def parse_args() -> argparse.Namespace:
             "that monitors the Spark applications and creates HTTP routes for them."
         )
     )
-    parser.add_argument(
         "-c",
         "--config",
         help="The UI configuration path.",
+        required=True,
         type=str,
     )
     parser.add_argument(
         "-l",
         "--allowlist",
         help="The path of the file where the service account allowlist is specified.",
+        required=True,
         type=str,
     )
     parser.add_argument(
