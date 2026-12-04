@@ -4,9 +4,9 @@ version = "3"
 requires-python = ">=3.10"
 # Runtime dependencies shipped in the rock; versions are pinned in uv.lock.
 dependencies = [
-    "spark8t~=1.5.0",
-    "bottle~=0.13.5",
-    "waitress~=3.0.2",
+    "spark8t>=1.6.0,<2",
+    "bottle>=0.13.5,<0.14",
+    "waitress>=3.0.2,<4",
 ]
 
 [dependency-groups]

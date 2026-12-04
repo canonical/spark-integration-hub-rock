@@ -4,8 +4,8 @@ requires-python = ">=3.10"
 resolution-markers = [
     "python_full_version >= '3.15'",
     "python_full_version >= '3.13' and python_full_version < '3.15' and sys_platform == 'emscripten'",
-    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "python_full_version >= '3.13' and python_full_version < '3.15' and sys_platform != 'emscripten'",
+    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "(python_full_version >= '3.11.5' and python_full_version < '3.12') or (python_full_version == '3.12.*' and sys_platform != 'emscripten')",
     "python_full_version >= '3.11' and python_full_version < '3.11.5'",
     "python_full_version < '3.11'",
@@ -245,8 +245,8 @@ source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15'",
     "python_full_version >= '3.13' and python_full_version < '3.15' and sys_platform == 'emscripten'",
-    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "python_full_version >= '3.13' and python_full_version < '3.15' and sys_platform != 'emscripten'",
+    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "(python_full_version >= '3.11.5' and python_full_version < '3.12') or (python_full_version == '3.12.*' and sys_platform != 'emscripten')",
     "python_full_version >= '3.11' and python_full_version < '3.11.5'",
 ]
@@ -987,8 +987,8 @@ source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15'",
     "python_full_version >= '3.13' and python_full_version < '3.15' and sys_platform == 'emscripten'",
-    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "python_full_version >= '3.13' and python_full_version < '3.15' and sys_platform != 'emscripten'",
+    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "(python_full_version >= '3.11.5' and python_full_version < '3.12') or (python_full_version == '3.12.*' and sys_platform != 'emscripten')",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0c/68/ea74670eae744f7da505778c4e555dbd7b59bf4458342f56fded9fac09f0/soupsieve-4.1.4.tar.gz", hash = "sha256:9f12cb9fabef3bbde8eea07539412512960fe2320d67834b3c5be71d9aea522f", size = 189763, upload-time = "2026-12-01T16:02:51.365Z" }
@@ -1027,9 +1027,9 @@ unit = [
 
 [package.metadata]
 requires-dist = [
-    { name = "bottle", specifier = "~=0.13.5" },
-    { name = "spark8t", specifier = "~=1.5.0" },
-    { name = "waitress", specifier = "~=3.0.2" },
+    { name = "bottle", specifier = ">=0.13.5,<0.14" },
+    { name = "spark8t", specifier = ">=1.6.0,<2" },
+    { name = "waitress", specifier = ">=3.0.2,<4" },
 ]
 
 [package.metadata.requires-dev]
@@ -1051,7 +1051,7 @@ unit = [
 
 [[package]]
 name = "spark8t"
-version = "1.5.0"
+version = "1.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "envyaml" },
@@ -1059,9 +1059,9 @@ dependencies = [
     { name = "lightkube" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/74/00/abc0c83b689f9bbb842f555f7bae723703701887e6ca57f33fcdfc4c7b61/spark8t-1.5.0.tar.gz", hash = "sha256:71b8fef88a380b358842134a7c477c23359bf45f773da68c3271a177a8e30d85", size = 30186, upload-time = "2026-09-22T13:51:16.766Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/20/bf/9b7bf68308e1833ba3572cc4dd97b1763ff94e5a7ccf316bc3cab92278cb/spark8t-1.6.0.tar.gz", hash = "sha256:aa2bb26aa4ad2f1f3fef1ca3cbb0e6bb62fcea054b82e002165542d2b1ebdea5", size = 30322, upload-time = "2026-10-15T07:49:36.178Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/28/c9/0c9eb9e821299fac686b7acb4833ea73019deeb5bf0a918b9d94db700968/spark8t-1.5.0-py3-none-any.whl", hash = "sha256:8e7bf5ebf0326fcf8a539766f9384f1fbfa093700410e69b7a54a5db6796370b", size = 41340, upload-time = "2026-09-22T13:51:15.661Z" },
+    { url = "https://files.pythonhosted.org/packages/6f/27/ddb7012536a492fa599a1c0ec303dfa95c5d89560892dac25c4d1c3143e4/spark8t-1.6.0-py3-none-any.whl", hash = "sha256:c5632ef5f9cd60fa7337a7a803d5a5048334344eb68d5b24b1581c2d1a61ce54", size = 41486, upload-time = "2026-10-15T07:49:34.953Z" },
 ]
 
 [[package]]
