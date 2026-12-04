@@ -16,7 +16,7 @@ platforms:
 run_user: _daemon_
 
 environment:
-  PYTHONPATH: /opt/spark/python:/opt/hub/lib:/usr/lib/python3.10/site-packages:/opt/hub
+  PYTHONPATH: /opt/spark/python:/opt/hub/lib:/opt/hub
   PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
   JAVA_HOME: /usr/lib/jvm/java-17-openjdk-${CRAFT_ARCH_BUILD_FOR}
 
@@ -54,17 +54,12 @@ services:
 
 parts:
   python-deps:
-    plugin: nil
+    plugin: uv
+    source: .
     build-snaps:
       - astral-uv
-    build-packages:
-      - python3
-    override-build: |
-      # Install the runtime dependencies pinned in uv.lock (see pyproject.toml).
-      uv export --project "${CRAFT_PROJECT_DIR}" --frozen --no-dev --no-emit-project \
-        --format requirements.txt --output-file requirements.txt
-      uv pip install --python /usr/bin/python3 --require-hashes --no-deps \
-        --target "${CRAFT_PART_INSTALL}/opt/hub/lib" -r requirements.txt
+    organize:
+      lib/python3.10/site-packages: opt/hub/lib
     stage:
       - opt/hub/lib
 
