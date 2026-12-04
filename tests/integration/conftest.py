@@ -70,10 +70,16 @@ def test_hub_image(k8s_runtime: str, platform: str) -> str:
 
 
 @pytest.fixture(scope="module")
-def integration_hub_deployment(test_hub_image: str, namespace: str) -> Generator:
+def integration_hub_deployment(
+    request: pytest.FixtureRequest, test_hub_image: str, namespace: str
+) -> Generator:
     """Deploy the integration hub setup for the module, tearing it down afterwards."""
     deployment_name = deploy_hub_setup()
     yield deployment_name
+    if request.session.testsfailed:
+        # Leave the hub running so the CI workflow can collect its pod state and logs.
+        logger.warning("Tests failed; keeping the integration-hub setup for debugging")
+        return
     delete_hub_setup()
 
 
