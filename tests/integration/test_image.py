@@ -91,7 +91,7 @@ def test_create_monitored_spark_service_account(client: Client, namespace: str):
             )
             is not None
         ),
-        description="Waiting for the driver authorization policy to be created.",
+        description=f"Integration Hub secret for service account {username} to be created",
     )
     secret = cast(
         Secret,

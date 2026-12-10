@@ -136,6 +136,14 @@ jobs:
         timeout-minutes: 1
         if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}
         run: sudo kubectl logs -n istio-system -l app=ztunnel
+      - name: Integration Hub diagnostics
+        timeout-minutes: 2
+        if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}
+        # The tests keep the hub namespace when they fail, so its pods are still inspectable here
+        run: |
+          sudo kubectl -n test-integration-hub get pods -o wide
+          sudo kubectl -n test-integration-hub describe pods -l app=integration-hub
+          sudo kubectl -n test-integration-hub logs -l app=integration-hub --all-containers --prefix --tail=500
       - name: Disk usage
         timeout-minutes: 1
         if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}

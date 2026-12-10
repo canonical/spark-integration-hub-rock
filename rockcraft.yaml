@@ -16,11 +16,29 @@ platforms:
 run_user: _daemon_
 
 environment:
-  PYTHONPATH: /opt/spark/python:/opt/spark8t/python/dist:/usr/lib/python3.10/site-packages:/opt/hub
+  PYTHONPATH: /opt/spark/python:/opt/hub/lib:/opt/hub
   PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
   JAVA_HOME: /usr/lib/jvm/java-17-openjdk-${CRAFT_ARCH_BUILD_FOR}
 
 services:
+  spark-ui-index-server:
+    command: "/bin/bash opt/hub/bin/spark_ui_server.sh"
+    summary: "The Spark Jobs UI index server to view active Spark Applications and HTTP routes to access them."
+    override: replace
+    startup: disabled
+    on-failure: restart
+    environment:
+      SPARK_UI_CONFIG: /etc/hub/conf/spark-ui.json
+  spark-ui-route-controller:
+    command: "/bin/bash opt/hub/bin/route_controller.sh"
+    summary: "The HTTP routes controller that creates HTTPRoute resources for the Spark Jobs UI."
+    override: replace
+    startup: disabled
+    on-failure: restart
+    on-success: ignore
+    environment:
+      SPARK_UI_CONFIG: /etc/hub/conf/spark-ui.json
+      SA_ALLOWLIST: /etc/hub/conf/allowlist
   integration-hub:
     command: "/bin/bash opt/hub/bin/monitor_sa.sh"
     summary: "This is the service to startup the process that monitor Spark8t's service accounts."
@@ -35,31 +53,29 @@ services:
       TRUSTSTORE_SECRET_NAME: integrator-hub-conf-truststore
 
 parts:
-  spark8t:
-    plugin: nil
-    build-packages:
-      - wget
-      - ssl-cert
-      - git
-    overlay-packages:
-      - python3-pip
-    overlay-script: |
-      mkdir -p $CRAFT_PART_INSTALL/opt/spark8t/python/dist
-      # renovate: datasource=pypi
-      pip install --target=${CRAFT_PART_INSTALL}/opt/spark8t/python/dist spark8t==1.6.0
-      rm usr/bin/pip*
+  python-deps:
+    plugin: uv
+    source: .
+    build-snaps:
+      - astral-uv
+    organize:
+      lib/python3.10/site-packages: opt/hub/lib
     stage:
-      - opt/spark8t/python/dist
+      - opt/hub/lib
 
   hub-files:
     plugin: dump
-    after: [spark8t]
+    after: [python-deps]
     source: files
     organize:
       bin/monitor_sa.sh: opt/hub/bin/monitor_sa.sh
+      bin/route_controller.sh: opt/hub/bin/route_controller.sh
+      bin/spark_ui_server.sh: opt/hub/bin/spark_ui_server.sh
       spark/conf/spark-defaults.conf: etc/hub/conf/spark-defaults.conf
     stage:
       - opt/hub/bin/monitor_sa.sh
+      - opt/hub/bin/route_controller.sh
+      - opt/hub/bin/spark_ui_server.sh
       - etc/hub/conf/spark-defaults.conf
 
   hub-app:
